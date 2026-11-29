@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sumbanan Hampakers Pickleball Club — Online Registration</title>
+<meta name="description" content="Register online for Open Play, Tournaments and Clinics of the Sumbanan Hampakers Pickleball Club by Sumbanan TV.">
+<meta name="theme-color" content="#0b1f4b">
+<meta property="og:title" content="Sumbanan Hampakers Pickleball Club — Register Online">
+<meta property="og:image" content="assets/logo.png">
+<link rel="icon" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="intro">
+  <div class="streak"></div><div class="streak"></div><div class="streak"></div>
+  <div class="badge-wrap"><img src="assets/badge.png" alt="Sumbanan Hampakers Pickleball Club"></div>
+  <div class="tag">LET'S PLAY!</div>
+  <div class="skip">tap to skip</div>
+</div>
+
+<div id="demoStrip" class="demo-strip" hidden>DEMO MODE — entries are saved on this device only. Put your Supabase keys in js/config.js to go live.</div>
+
+<header class="topbar">
+  <a class="brand" href="./"><img src="assets/badge.png" alt=""><div><b>Sumbanan Hampakers</b><small>Pickleball Club</small></div></a>
+  <nav class="nav">
+    <button data-view="events" class="active">Events</button>
+    <button data-view="check">My Registration</button>
+  </nav>
+</header>
+
+<section class="hero">
+  <div class="hero-in">
+    <img src="assets/badge.png" alt="Club badge">
+    <div>
+      <h1><span>Online Registration</span>Sumbanan Hampakers</h1>
+      <p>Sign up for Open Play, Tournaments, Clinics and other plays of the club. Pick an event, fill in the form, and save your reference code.</p>
+      <div id="announce" class="announce" hidden></div>
+    </div>
+  </div>
+</section>
+
+<main>
+  <section id="view-events" class="panel">
+    <div class="tabs" id="typeTabs"></div>
+    <div id="eventList"><div class="spinner"></div></div>
+    <div id="pastWrap" hidden>
+      <h2 class="section-title">Past Events</h2>
+      <div id="pastList" class="grid"></div>
+    </div>
+  </section>
+
+  <section id="view-check" class="panel" hidden>
+    <h2 style="color:var(--navy);font-size:28px">My Registration</h2>
+    <p style="color:var(--muted);margin:6px 0 16px">Enter your reference code and the mobile number you used to register.</p>
+    <form id="checkForm" class="form">
+      <div class="row">
+        <label class="f">Reference Code<input class="in" name="code" placeholder="SH-XXXXXX" required style="text-transform:uppercase"></label>
+        <label class="f">Mobile Number<input class="in" name="contact" inputmode="tel" placeholder="09XX XXX XXXX" required></label>
+      </div>
+      <button class="btn btn-primary btn-block">Check Status</button>
+    </form>
+    <div id="checkResult"></div>
+  </section>
+</main>
+
+<footer>
+  <img src="assets/badge.png" alt="">
+  <div><b id="clubName">Sumbanan Hampakers Pickleball Club</b> · by Sumbanan TV</div>
+  <div id="clubContact"></div>
+  <div style="margin-top:8px"><a href="admin.html" style="color:var(--muted);font-size:12px">Admin</a></div>
+</footer>
+
+<div id="modal" class="modal" hidden><div class="modal-card" id="modalCard"><button class="x" data-close>×</button><div id="modalBody"></div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

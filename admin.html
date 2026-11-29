@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Admin — Sumbanan Hampakers Pickleball Club</title>
+<meta name="theme-color" content="#0b1f4b">
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/favicon.png">
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+<div id="demoStrip" class="demo-strip" hidden>DEMO MODE — any email/password logs in. Data is saved on this device only.</div>
+
+<!-- LOGIN -->
+<section id="login" class="login" hidden>
+  <form id="loginForm" class="login-card">
+    <img src="assets/badge.png" alt="" class="login-badge">
+    <h1>Admin Login</h1>
+    <p>Sumbanan Hampakers Pickleball Club</p>
+    <label class="f">Email<input class="in" name="email" type="email" required autocomplete="username"></label>
+    <label class="f">Password<input class="in" name="password" type="password" required autocomplete="current-password"></label>
+    <button class="btn btn-primary btn-block">Log in</button>
+    <a href="./" class="back">← Back to registration page</a>
+  </form>
+</section>
+
+<!-- APP -->
+<div id="app" hidden>
+  <header class="topbar">
+    <a class="brand" href="./" target="_blank"><img src="assets/badge.png" alt=""><div><b>Hampakers Admin</b><small id="who"></small></div></a>
+    <button class="btn btn-ghost btn-sm" id="logout">Log out</button>
+  </header>
+  <nav class="atabs no-print" id="atabs">
+    <button data-t="dash" class="active">📊 Dashboard</button>
+    <button data-t="events">📅 Events</button>
+    <button data-t="regs">📝 Registrations</button>
+    <button data-t="checkin">✅ Check-in</button>
+    <button data-t="players">👥 Players</button>
+    <button data-t="settings">⚙️ Settings</button>
+  </nav>
+  <div class="awrap">
+    <section id="t-dash"></section>
+    <section id="t-events" hidden></section>
+    <section id="t-regs" hidden></section>
+    <section id="t-checkin" hidden></section>
+    <section id="t-players" hidden></section>
+    <section id="t-settings" hidden></section>
+  </div>
+</div>
+
+<div id="modal" class="modal" hidden><div class="modal-card" id="modalCard"><button class="x" data-close>×</button><div id="modalBody"></div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>
