@@ -1,11 +1,4 @@
-// =============================================================
-//  SUPABASE CONNECTION
-//  Supabase → Project Settings → API → copy "Project URL" and
-//  the "anon public" key, then paste them below.
-//  While these still say YOUR_..., the site runs in DEMO MODE
-//  (data is saved only on the device you are using).
-// =============================================================
 window.SHPC_CONFIG = {
-  SUPABASE_URL: 'YOUR_SUPABASE_URL',
-  SUPABASE_ANON_KEY: 'YOUR_SUPABASE_ANON_KEY'
+  SUPABASE_URL: 'https://tfyqsltwcxhqnqytqgyp.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_Ubn3MNSeq0-DjOoI7A0_EA_4ad_X1JW'
 };
