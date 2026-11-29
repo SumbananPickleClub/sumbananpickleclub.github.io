@@ -117,6 +117,17 @@ create policy events_delete on public.events for delete using (is_admin());
 drop policy if exists regs_admin on public.registrations;
 create policy regs_admin on public.registrations for all using (is_admin()) with check (is_admin());
 
+-- ---------- TABLE PERMISSIONS ----------------------------------------
+-- Newer Supabase projects don't open new tables to the website automatically.
+-- These grants let the site reach the tables; the RLS rules above still decide
+-- exactly who can see or change each row.
+grant usage on schema public to anon, authenticated;
+grant select on public.settings, public.events to anon, authenticated;
+grant update on public.settings to authenticated;
+grant insert, update, delete on public.events to authenticated;
+grant select, insert, update, delete on public.registrations to authenticated;
+grant select on public.admins to authenticated;
+
 -- ---------- PUBLIC FUNCTIONS (used by the website) --------------------
 
 -- Slot counts for every visible event
