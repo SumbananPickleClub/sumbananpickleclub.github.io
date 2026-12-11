@@ -16,16 +16,33 @@
 
   /* ---------- auth ---------- */
   async function boot() {
+    // Error coming back from Google / Supabase (e.g. redirect URL not allowed)
+    const q = new URLSearchParams(location.search + '&' + location.hash.slice(1));
+    if (q.get('error_description')) { U.toast(q.get('error_description').replace(/\+/g, ' '), true); history.replaceState(null, '', location.pathname); }
     let me = null;
     try { me = await API.me(); } catch (e) { }
     if (!me) return showLogin();
-    if (!me.admin) { await API.signOut(); showLogin(); return U.toast('This account is not an admin yet. Add it to the admins table in Supabase.', true); }
+    if (!me.admin) {
+      await API.signOut(); showLogin();
+      showNotAdmin(me.email);
+      return;
+    }
     $('#who').textContent = me.email;
     $('#login').hidden = true; $('#app').hidden = false;
     await reload();
     API.onChange(debounce(async () => { regs = await API.listRegistrations(); stats = await API.eventStats(); render(); }, 600));
   }
   function showLogin() { $('#app').hidden = true; $('#login').hidden = false; }
+  function showNotAdmin(email) {
+    let box = $('#notAdmin');
+    if (!box) { box = document.createElement('div'); box.id = 'notAdmin'; box.className = 'not-admin'; $('#googleBtn').before(box); }
+    box.innerHTML = `⚠️ <b>${E(email)}</b> is not an admin yet.<br>Ask the club admin to add this email in Supabase, then sign in again.`;
+  }
+  $('#googleBtn').onclick = async () => {
+    const b = $('#googleBtn'); b.disabled = true;
+    try { await API.signInWithGoogle(); }
+    catch (ex) { b.disabled = false; U.toast(/provider is not enabled|Unsupported provider/i.test(ex.message) ? 'Google sign-in is not turned on yet in Supabase (Authentication → Providers → Google).' : ex.message, true); }
+  };
   $('#loginForm').onsubmit = async e => {
     e.preventDefault();
     const b = e.target.querySelector('button'); b.disabled = true; b.textContent = 'Logging in…';

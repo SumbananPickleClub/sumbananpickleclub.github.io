@@ -61,3 +61,28 @@ On phones, players can tap **Add to Home Screen** to install it like an app.
 - **Check-in**: type a name or code and press Enter, or **Scan QR** with the phone camera. Shows paid/unpaid. Updates live on all admin phones. **⬇ Checked-in list** exports names + stars for TundraQ.
 - **Players**: everyone who has joined, matched by mobile number, with events joined/attended.
 - **Settings**: GCash number/name (leave empty to hide GCash), contact, Facebook, announcement, waiver text.
+
+---
+
+## Google Sign-In for admins (optional)
+
+The admin login has a **Sign in with Google** button. To turn it on:
+
+1. **Google Cloud Console** (console.cloud.google.com) → create/select a project →
+   **APIs & Services → OAuth consent screen**: app name *Sumbanan Hampakers*, your email → External → Publish app.
+2. **APIs & Services → Credentials → Create credentials → OAuth client ID** → type **Web application**.
+   - Authorized JavaScript origins: `https://sumbananpickleclub.github.io`
+   - Authorized redirect URIs: `https://tfyqsltwcxhqnqytqgyp.supabase.co/auth/v1/callback`
+   - Copy the **Client ID** and **Client secret**.
+3. **Supabase → Authentication → Sign In / Providers → Google** → enable, paste Client ID + Client secret → Save.
+4. **Supabase → Authentication → URL Configuration**:
+   - Site URL: `https://sumbananpickleclub.github.io`
+   - Redirect URLs: add `https://sumbananpickleclub.github.io/**`
+     (and `https://sumbananpickleclub.github.io/sumbananhampakers.github.io/**` if you still use the long link)
+5. Make the Google account an admin (it must sign in once first, or you can run it before if the email already exists):
+   ```sql
+   insert into public.admins (user_id, name)
+   select id, 'Name' from auth.users where lower(email) = lower('someone@gmail.com')
+   on conflict (user_id) do nothing;
+   ```
+   If someone signs in with Google but isn't an admin yet, the login page shows their email so you know what to add.

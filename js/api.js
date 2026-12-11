@@ -64,6 +64,10 @@
       async checkRegistration(code, contact) { const r = un(await sb.rpc('check_registration', { p_code: code, p_contact: contact })); return (r && r[0]) || null; },
       async cancelRegistration(code, contact) { return un(await sb.rpc('cancel_registration', { p_code: code, p_contact: contact })); },
       async signIn(email, password) { un(await sb.auth.signInWithPassword({ email, password })); return this.me(); },
+      async signInWithGoogle() {
+        // Goes to Google, then comes back to this same page already logged in
+        un(await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } }));
+      },
       async signOut() { await sb.auth.signOut(); },
       async me() {
         const { data: { session } } = await sb.auth.getSession();
@@ -203,6 +207,7 @@
         save(); fire(); return wait(true);
       },
       async signIn(email) { sessionStorage.setItem('shpc_demo_admin', email || 'admin'); return this.me(); },
+      async signInWithGoogle() { sessionStorage.setItem('shpc_demo_admin', 'demo.google@gmail.com'); location.reload(); },
       async signOut() { sessionStorage.removeItem('shpc_demo_admin'); },
       async me() { const e = sessionStorage.getItem('shpc_demo_admin'); return e ? { email: e, admin: true } : null; },
       async listRegistrations() { return wait(clone(load().registrations)); },

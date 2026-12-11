@@ -66,3 +66,10 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   .atabs, .toolbar .no-print, .topbar, .acts, .tog { display: none !important; }
   .tbl-wrap { border: 0; } .awrap { padding: 0; }
 }
+
+.btn-google { background: #fff; color: #1f1f1f; border: 1.5px solid #dadce0; gap: 10px; font-weight: 600; }
+.btn-google:hover { background: #f7f8fa; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+.or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.not-admin { background: #fff7ec; border: 1.5px solid #ffd39a; border-radius: 12px; padding: 12px; font-size: 13px; text-align: left; color: #5a3a00; }
+.not-admin b { word-break: break-all; }
