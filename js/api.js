@@ -69,6 +69,18 @@
         un(await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } }));
       },
       async signOut() { await sb.auth.signOut(); },
+      /* ---- players (Google) ---- */
+      async player() {
+        const { data: { session } } = await sb.auth.getSession();
+        if (!session) return null;
+        const u = session.user, m = u.user_metadata || {};
+        return { id: u.id, email: u.email, name: m.full_name || m.name || '', avatar: m.avatar_url || m.picture || '' };
+      },
+      async playerSignIn() { await this.signInWithGoogle(); },
+      async playerSignOut() { await sb.auth.signOut(); },
+      async getProfile() { const p = await this.player(); if (!p) return null; return un(await sb.from('player_profiles').select('*').eq('user_id', p.id).maybeSingle()); },
+      async saveProfile(d) { const p = await this.player(); if (!p) return; un(await sb.from('player_profiles').upsert({ ...d, user_id: p.id, updated_at: new Date().toISOString() })); },
+      async myRegistrations() { return un(await sb.rpc('my_registrations')) || []; },
       async me() {
         const { data: { session } } = await sb.auth.getSession();
         if (!session) return null;
@@ -170,13 +182,14 @@
         const taken = d.registrations.filter(r => r.event_id === ev.id && ['registered', 'confirmed'].includes(r.status)).length;
         const status = ev.slots > 0 && taken >= ev.slots ? 'waitlist' : 'registered';
         let c; do { c = code(); } while (d.registrations.some(r => r.ref_code === c));
+        let pl = null; try { pl = admin ? null : JSON.parse(localStorage.getItem('shpc_demo_player')); } catch (e) { }
         d.registrations.push({
           id: uid(), ref_code: c, event_id: ev.id, full_name: p.full_name.trim(), nickname: p.nickname || '', gender: p.gender || '', age: p.age ? +p.age : null,
           contact: p.contact.trim(), email: p.email || '', address: p.address || '', skill: +p.skill || 1, category: p.category || null,
           partner_name: p.partner_name || null, partner_contact: p.partner_contact || null, payment_method: p.payment_method || null,
           payment_ref: p.payment_ref || '', notes: p.notes || '', admin_notes: '', status,
           paid: admin && !!p.paid, checked_in: admin && !!p.checked_in, checked_in_at: admin && p.checked_in ? new Date().toISOString() : null,
-          created_at: new Date().toISOString()
+          created_at: new Date().toISOString(), user_id: pl ? pl.id : null
         });
         save(); fire(); return wait({ code: c, reg_status: status });
       },
@@ -209,6 +222,19 @@
       async signIn(email) { sessionStorage.setItem('shpc_demo_admin', email || 'admin'); return this.me(); },
       async signInWithGoogle() { sessionStorage.setItem('shpc_demo_admin', 'demo.google@gmail.com'); location.reload(); },
       async signOut() { sessionStorage.removeItem('shpc_demo_admin'); },
+      async player() { try { return JSON.parse(localStorage.getItem('shpc_demo_player')); } catch (e) { return null; } },
+      async playerSignIn() { localStorage.setItem('shpc_demo_player', JSON.stringify({ id: 'demo-player', email: 'player.demo@gmail.com', name: 'Demo Player', avatar: '' })); location.reload(); },
+      async playerSignOut() { localStorage.removeItem('shpc_demo_player'); },
+      async getProfile() { try { return JSON.parse(localStorage.getItem('shpc_demo_profile')); } catch (e) { return null; } },
+      async saveProfile(d) { localStorage.setItem('shpc_demo_profile', JSON.stringify(d)); },
+      async myRegistrations() {
+        const me = await this.player(); if (!me) return [];
+        const d = load();
+        return wait(d.registrations.filter(r => r.user_id === me.id).map(r => {
+          const e = d.events.find(x => x.id === r.event_id) || {};
+          return { code: r.ref_code, contact: r.contact, full_name: r.full_name, reg_status: r.status, paid: r.paid, checked_in: r.checked_in, category: r.category, partner_name: r.partner_name, skill: r.skill, payment_method: r.payment_method, event_id: e.id, event_title: e.title, event_type: e.type, event_date: e.event_date, start_time: e.start_time, venue: e.venue, fee: e.fee, registered_at: r.created_at };
+        }).sort((a, b) => b.event_date.localeCompare(a.event_date)));
+      },
       async me() { const e = sessionStorage.getItem('shpc_demo_admin'); return e ? { email: e, admin: true } : null; },
       async listRegistrations() { return wait(clone(load().registrations)); },
       async updateRegistration(id, patch) { const r = load().registrations.find(x => x.id === id); Object.assign(r, patch); save(); return wait(clone(r)); },

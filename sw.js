@@ -1,5 +1,5 @@
 // Hampakers PWA — caches the page shell so it opens fast; data always comes live from Supabase.
-const CACHE = 'hampakers-v2';
+const CACHE = 'hampakers-v3';
 const SHELL = ['./', 'index.html', 'admin.html', 'css/style.css', 'css/admin.css', 'js/config.js', 'js/api.js', 'js/app.js', 'js/admin.js',
   'assets/badge.png', 'assets/logo.png', 'assets/icon-192.png', 'assets/favicon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

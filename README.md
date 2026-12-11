@@ -64,9 +64,12 @@ On phones, players can tap **Add to Home Screen** to install it like an app.
 
 ---
 
-## Google Sign-In for admins (optional)
+## Google Sign-In (admins and players)
 
-The admin login has a **Sign in with Google** button. To turn it on:
+The admin login and the public registration page both have **Sign in with Google**.
+Players who sign in get their form filled automatically and see all their registrations under **My Registration** (no code needed). Guests can still register without signing in.
+
+First run `supabase/02_player_google.sql` once in the SQL Editor. Then turn Google on:
 
 1. **Google Cloud Console** (console.cloud.google.com) → create/select a project →
    **APIs & Services → OAuth consent screen**: app name *Sumbanan Hampakers*, your email → External → Publish app.

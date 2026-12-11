@@ -3,6 +3,41 @@
   const $ = s => document.querySelector(s);
   const E = U.esc;
   let events = [], stats = {}, settings = {}, filter = 'all';
+  let me = null, profile = null;   // signed-in player (Google) and their saved details
+  const GSVG = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+
+  async function googleSignIn(afterEventId) {
+    if (afterEventId) sessionStorage.setItem('shpc_after_login', afterEventId);
+    try { await API.playerSignIn(); }
+    catch (ex) { sessionStorage.removeItem('shpc_after_login'); U.toast(/provider is not enabled|Unsupported provider/i.test(ex.message) ? 'Google sign-in is not turned on yet. Please register as guest.' : ex.message, true); }
+  }
+  function avatarHtml() {
+    return me.avatar ? `<img class="avatar" src="${E(me.avatar)}" alt="" referrerpolicy="no-referrer">`
+      : `<span class="avatar">${E((me.name || me.email || '?')[0].toUpperCase())}</span>`;
+  }
+  function renderAcct() {
+    const box = $('#acct');
+    if (!me) {
+      box.innerHTML = `<button class="btn btn-google btn-sm" id="gTop">${GSVG}<span class="lbl">Sign in</span></button>`;
+      $('#gTop').onclick = () => googleSignIn();
+      return;
+    }
+    box.innerHTML = `<button class="acct-btn" id="acctBtn">${avatarHtml()}<span>${E((me.name || me.email).split(' ')[0])}</span></button>`;
+    $('#acctBtn').onclick = e => {
+      e.stopPropagation();
+      if ($('.acct-menu')) return $('.acct-menu').remove();
+      const m = document.createElement('div'); m.className = 'acct-menu';
+      m.innerHTML = `<div class="who"><b>${E(me.name || 'Player')}</b><small>${E(me.email)}</small></div>
+        <button data-a="mine">📋 My Registrations</button><button data-a="out">↩ Sign out</button>`;
+      box.appendChild(m);
+      m.onclick = async ev => {
+        const a = ev.target.closest('button')?.dataset.a; m.remove();
+        if (a === 'mine') show('check');
+        if (a === 'out') { await API.playerSignOut(); me = profile = null; renderAcct(); renderMine(); U.toast('Signed out.'); }
+      };
+    };
+  }
+  document.addEventListener('click', () => $('.acct-menu')?.remove());
 
   /* ---------- intro (once per visit) ---------- */
   const intro = $('#intro');
@@ -18,6 +53,7 @@
     document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
     $('#view-events').hidden = v !== 'events';
     $('#view-check').hidden = v !== 'check';
+    if (v === 'check') renderMine();
   }
 
   /* ---------- modal ---------- */
@@ -39,10 +75,16 @@
       $('#eventList').innerHTML = `<div class="empty"><div class="big">⚠️</div>Can't load events right now.<br><small>${E(e.message)}</small></div>`;
       return;
     }
+    try { me = await API.player(); if (me) profile = await API.getProfile(); } catch (e) { me = null; }
+    renderAcct();
     if (settings.announcement) { $('#announce').hidden = false; $('#announce').textContent = '📣 ' + settings.announcement; }
     if (settings.club_name) $('#clubName').textContent = settings.club_name;
     $('#clubContact').textContent = [settings.contact && 'Contact: ' + settings.contact, settings.facebook && 'FB: ' + settings.facebook].filter(Boolean).join(' · ');
     render();
+    const after = sessionStorage.getItem('shpc_after_login');
+    if (after) { sessionStorage.removeItem('shpc_after_login'); if (me && events.some(e => e.id === after)) openRegister(after); }
+    const q = new URLSearchParams(location.search + '&' + location.hash.slice(1));
+    if (q.get('error_description')) { U.toast(q.get('error_description').replace(/\+/g, ' '), true); history.replaceState(null, '', location.pathname); }
   }
 
   function render() {
@@ -122,12 +164,17 @@
     const s = stats[ev.id] || { taken: 0 };
     const full = ev.slots > 0 && s.taken >= ev.slots;
     const paid = Number(ev.fee) > 0;
-    const saved = JSON.parse(localStorage.getItem('shpc_me') || '{}');
+    const saved = me ? { ...(profile || {}), full_name: (profile && profile.full_name) || me.name, email: (profile && profile.email) || me.email }
+      : JSON.parse(localStorage.getItem('shpc_me') || '{}');
     const v = k => E(saved[k] || '');
     openModal(`
       <div class="modal-head"><small>${U.types[ev.type].icon} ${U.types[ev.type].label} · ${U.fmtDate(ev.event_date)}</small><h2>${E(ev.title)}</h2></div>
       <div class="modal-body">
         ${full ? `<div class="announce" style="background:#fff2d6;border-color:#f3c96b;color:#7a4c00;margin:0 0 14px">This event is full. You'll be placed on the <b>waitlist</b> and moved up if a slot opens.</div>` : ''}
+        ${me ? `<div class="g-chip">${avatarHtml()}<div>Signed in as <b>${E(me.email)}</b><br><small style="color:var(--muted)">This registration will be saved to your account.</small></div></div>`
+          : `<div class="g-banner"><p><b>Faster with Google:</b> fills in your details and keeps all your registrations in one place.</p>
+              <button type="button" class="btn btn-google btn-sm" id="gForm">${GSVG} Continue with Google</button>
+              <p style="flex-basis:100%;margin:0;font-size:12.5px;color:var(--muted)">Or fill in the form below as a guest.</p></div>`}
         <form id="regForm" class="form" novalidate>
           <fieldset class="fieldset"><legend>Player</legend>
             <div class="row">
@@ -170,12 +217,13 @@
 
           <label class="f">Notes <small>(optional)</small><textarea class="in" name="notes" rows="2" placeholder="e.g. need to borrow a paddle"></textarea></label>
           <label class="check"><input type="checkbox" name="waiver" required> <span>${E(settings.waiver || 'I join at my own risk.')}</span></label>
-          <label class="check"><input type="checkbox" name="remember" ${saved.full_name ? 'checked' : ''}> <span>Remember my details on this phone for next time</span></label>
+          ${me ? '' : `<label class="check"><input type="checkbox" name="remember" ${saved.full_name ? 'checked' : ''}> <span>Remember my details on this phone for next time</span></label>`}
           <button class="btn btn-primary btn-block" id="regBtn">${full ? 'Join Waitlist' : 'Submit Registration'}</button>
         </form>
       </div>`);
 
     const f = $('#regForm');
+    if ($('#gForm')) $('#gForm').onclick = () => googleSignIn(ev.id);
     const setStars = n => {
       f.skill.value = n || '';
       f.querySelectorAll('#stars button').forEach(b => b.classList.toggle('on', +b.dataset.s <= n));
@@ -196,13 +244,18 @@
         fd.payment_method === 'gcash' && !fd.payment_ref.trim() ? 'Please enter your GCash reference number.' :
         !fd.waiver ? 'Please agree to the waiver.' : '';
       if (err) return U.toast(err, true);
-      if (fd.remember) localStorage.setItem('shpc_me', JSON.stringify({ full_name: fd.full_name, nickname: fd.nickname, gender: fd.gender, age: fd.age, contact: fd.contact, email: fd.email, address: fd.address, skill: fd.skill }));
+      if (me) { /* saved to the Google account below */ }
+      else if (fd.remember) localStorage.setItem('shpc_me', JSON.stringify({ full_name: fd.full_name, nickname: fd.nickname, gender: fd.gender, age: fd.age, contact: fd.contact, email: fd.email, address: fd.address, skill: fd.skill }));
       else localStorage.removeItem('shpc_me');
       const btn = $('#regBtn'); btn.disabled = true; btn.textContent = 'Submitting…';
       try {
         const { waiver, remember, ...p } = fd;
         const r = await API.register({ ...p, event_id: ev.id });
         success(ev, r, fd);
+        if (me) {
+          const pr = { full_name: fd.full_name, nickname: fd.nickname || null, gender: fd.gender || null, age: fd.age ? +fd.age : null, contact: fd.contact, email: fd.email || me.email, address: fd.address || null, skill: +fd.skill };
+          API.saveProfile(pr).then(() => profile = pr).catch(() => { });
+        }
         stats = await API.eventStats(); render();
       } catch (ex) {
         U.toast(ex.message, true); btn.disabled = false; btn.textContent = full ? 'Join Waitlist' : 'Submit Registration';
@@ -231,7 +284,54 @@
     else $('#qr').remove();
   }
 
-  /* ---------- my registration ---------- */
+  /* ---------- my registrations (signed in) ---------- */
+  async function renderMine() {
+    const box = $('#myRegs');
+    $('#lookupTitle').textContent = me ? 'Look up with a code' : 'My Registration';
+    if (!me) {
+      box.innerHTML = `<div class="g-banner"><p><b>Registered with Google?</b> Sign in to see all your registrations — no code needed.</p>
+        <button type="button" class="btn btn-google btn-sm" id="gMine">${GSVG} Sign in with Google</button></div>`;
+      $('#gMine').onclick = () => googleSignIn();
+      return;
+    }
+    box.innerHTML = '<div class="spinner"></div>';
+    let list = [];
+    try { list = await API.myRegistrations(); } catch (ex) { box.innerHTML = `<div class="empty">${E(ex.message)}</div>`; return; }
+    const today = U.today();
+    box.innerHTML = `<h2 style="color:var(--navy);font-size:28px;margin-bottom:12px">My Registrations</h2>
+      <div class="my-list">${list.map(r => {
+        const past = r.event_date < today, t = U.types[r.event_type] || U.types.other;
+        const canCancel = !past && r.reg_status !== 'cancelled' && !r.checked_in;
+        return `<div class="my-item ${past ? 'past' : ''}">
+          <div class="top"><b>${E(r.event_title)}</b>
+            <span class="pill ${r.reg_status}">${U.statusLabel[r.reg_status]}</span>
+            ${Number(r.fee) > 0 && r.reg_status !== 'cancelled' ? `<span class="pill ${r.paid ? 'paid' : 'unpaid'}">${r.paid ? 'Paid' : 'Not yet paid'}</span>` : ''}
+            ${r.checked_in ? '<span class="pill in">Checked in</span>' : ''}</div>
+          <div class="sub">${t.icon} ${t.label} · ${U.fmtDate(r.event_date)}${r.start_time ? ' · ' + U.fmtTime(r.start_time) : ''}${r.venue ? ' · ' + E(r.venue) : ''}</div>
+          <div class="sub">Code <b style="color:var(--navy)">${E(r.code)}</b>${r.category ? ' · ' + E(r.category) : ''}${r.partner_name ? ' · with ' + E(r.partner_name) : ''}</div>
+          ${r.reg_status !== 'cancelled' && !past ? `<div class="acts"><button class="btn btn-navy btn-sm" data-ticket="${E(r.code)}">🎟 Show ticket</button>
+            ${canCancel ? `<button class="btn btn-bad btn-sm" data-cancel="${E(r.code)}">Cancel</button>` : ''}</div>` : ''}
+        </div>`;
+      }).join('') || `<div class="empty"><div class="big">🏓</div>No registrations on this account yet.<br><a href="javascript:void 0" id="goEvents">See events →</a></div>`}</div>`;
+    $('#goEvents') && ($('#goEvents').onclick = () => show('events'));
+    box.querySelectorAll('[data-ticket]').forEach(b => b.onclick = () => {
+      const r = list.find(x => x.code === b.dataset.ticket);
+      openModal(`<div class="modal-head"><small>Show this at check-in</small><h2>${E(r.event_title)}</h2></div>
+        <div class="modal-body ticket"><div style="font-weight:700">${E(r.full_name)}${r.partner_name ? ' &amp; ' + E(r.partner_name) : ''}</div>
+        <div class="code">${E(r.code)}</div><div id="qr"></div>
+        <div class="note">${U.fmtDate(r.event_date)}${r.start_time ? ' · ' + U.fmtTime(r.start_time) : ''}${r.venue ? ' · ' + E(r.venue) : ''}</div>
+        <button class="btn btn-navy" data-close>Close</button></div>`);
+      if (window.QRCode) new QRCode($('#qr'), { text: r.code, width: 170, height: 170, colorDark: '#0b1f4b' }); else $('#qr').remove();
+    });
+    box.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => {
+      const r = list.find(x => x.code === b.dataset.cancel);
+      if (!confirm(`Cancel your registration for "${r.event_title}"? Your slot will go to the next person on the waitlist.`)) return;
+      try { await API.cancelRegistration(r.code, r.contact); U.toast('Registration cancelled.'); renderMine(); stats = await API.eventStats(); render(); }
+      catch (ex) { U.toast(ex.message, true); }
+    });
+  }
+
+  /* ---------- my registration (lookup by code) ---------- */
   $('#checkForm').onsubmit = async e => {
     e.preventDefault();
     let code = e.target.code.value.trim().toUpperCase().replace(/\s/g, '');

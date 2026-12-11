@@ -249,7 +249,7 @@
         <tr><th>#</th><th>Code</th><th>Player</th><th>Mobile</th><th>Skill</th>${selEvent && !(ev.categories || []).length && !ev.doubles ? '' : '<th>Category / Partner</th>'}${selEvent ? '' : '<th>Event</th>'}<th>Payment</th><th>Paid</th><th>Status</th><th>In</th><th class="no-print"></th></tr>
         ${list.map((r, i) => `<tr class="${r.status === 'cancelled' ? 'cx' : ''}" data-id="${r.id}">
           <td class="sm">${i + 1}</td><td class="code">${E(r.ref_code)}</td>
-          <td><b>${E(r.full_name)}</b>${r.nickname ? ` <span class="sm">"${E(r.nickname)}"</span>` : ''}<div class="sm">${[r.gender, r.age && r.age + ' yrs', r.address].filter(Boolean).map(E).join(' · ')}</div>${r.notes ? `<div class="sm">📝 ${E(r.notes)}</div>` : ''}${r.admin_notes ? `<div class="sm" style="color:var(--orange-2)">🔒 ${E(r.admin_notes)}</div>` : ''}</td>
+          <td><b>${E(r.full_name)}</b>${r.nickname ? ` <span class="sm">"${E(r.nickname)}"</span>` : ''}${r.user_id ? ' <span class="pill registered" title="Registered with a Google account">G</span>' : ''}<div class="sm">${[r.gender, r.age && r.age + ' yrs', r.address].filter(Boolean).map(E).join(' · ')}</div>${r.notes ? `<div class="sm">📝 ${E(r.notes)}</div>` : ''}${r.admin_notes ? `<div class="sm" style="color:var(--orange-2)">🔒 ${E(r.admin_notes)}</div>` : ''}</td>
           <td class="sm">${E(r.contact)}</td>
           <td class="stars-sm" title="${U.skills[r.skill]}">${'★'.repeat(r.skill)}</td>
           ${selEvent && !(ev.categories || []).length && !ev.doubles ? '' : `<td>${E(r.category || '')}${r.partner_name ? `<div class="sm">w/ ${E(r.partner_name)} ${E(r.partner_contact || '')}</div>` : ''}</td>`}
